@@ -1,0 +1,22 @@
+# Local data, may contain personal measurements
+/data/
+*.csv
+!/samples/**/*.csv
+
+# Secrets and IRIS license
+.env
+.env.*
+!.env.example
+iris.key
+
+# Local Docker overrides
+docker-compose.override.yml
+
+# Logs
+*.log
+
+# OS and editors
+.DS_Store
+.vscode/
+.idea/
+*.code-workspace

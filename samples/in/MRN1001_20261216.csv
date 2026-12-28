@@ -1,0 +1,4 @@
+﻿"Measurement Date","Timezone","SYS(mmHg)","DIA(mmHg)","Pulse(bpm)","Irregular heartbeat detected","IHB detection counts(times)","Body Movement","Cuff wrap guide","Positioning Indicator","room temperature(°C)","Measurement Mode","Device"
+"2026/12/15 07:30","Asia/Bangkok","118","76","64","Not Detected",,"Not Detected","OK",,,,"HEM-7142T1"
+"2026/12/15 21:10","Asia/Bangkok","121","78","68","Not Detected",,"Not Detected","OK",,,,"HEM-7142T1"
+"2026/12/16 07:25","Asia/Bangkok","116","74","62","Not Detected",,"Not Detected","OK",,,,"HEM-7142T1"
