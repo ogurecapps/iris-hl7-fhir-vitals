@@ -32,6 +32,16 @@ Early development: only the sample data is available so far. There is no code an
 - Loading the same file again does not create duplicates.
 - Invalid rows are rejected with a reason code, and the remaining rows are still processed.
 
+### Input and output files
+
+| | File | Where | What it contains |
+|---|---|---|---|
+| Input | ADT^A04 / A08 | HOSPITAL, `data/adt` | Patient |
+| Input | CSV | GATEWAY, `data/in` | Measurements |
+| Output | ORU^R01 | HOSPITAL, `data/oru` | Measurements with patient details |
+
+Each measurement produces its own ORU^R01 message. Patients and measurements are also available through the FHIR API at `/fhir/r4`.
+
 ## Technologies
 
 - InterSystems IRIS for Health Community 2026.1: Interoperability and FHIR server
