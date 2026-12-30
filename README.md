@@ -8,7 +8,7 @@ A patient measures blood pressure at home and exports a CSV file from the OMRON 
 
 ## Status
 
-Early development: the container starts with both namespaces and an empty FHIR R4 server. Message processing is not implemented yet.
+Early development. Patient registration works: an ADT message from the hospital creates or updates a FHIR Patient. Loading measurements and sending ORU^R01 are not implemented yet.
 
 ## Quick start
 
@@ -31,6 +31,17 @@ The first build takes a few minutes, mostly to download the base image.
 Log in as `_SYSTEM` with the password `SYS`. Ports are published on `127.0.0.1` only. To change them, set `WEB_PORT` and `SUPERSERVER_PORT` in a `.env` file.
 
 IRIS data is kept in a Docker volume and survives container restarts. The volume also holds the compiled classes, so after changing the source code recreate it with `docker compose down -v` before building again. This deletes all stored patients and measurements.
+
+### Register a patient
+
+Drop an ADT file into the hospital folder and read the patient from the FHIR server a few seconds later:
+
+```bash
+cp samples/in/adt_a04_MRN1001.hl7 data/adt/
+curl -u _SYSTEM:SYS "http://localhost:52774/fhir/r4/Patient?identifier=MRN1001"
+```
+
+`adt_a08_MRN1001.hl7` changes the address of the same patient. The full message path is visible in the Management Portal: Interoperability, View, Messages, in both namespaces.
 
 ## How it will work
 
@@ -79,6 +90,7 @@ All data in [samples/](samples/) is fictional.
 | File | Purpose |
 |---|---|
 | [adt_a04_MRN1001.hl7](samples/in/adt_a04_MRN1001.hl7) | Patient registration |
+| [adt_a08_MRN1001.hl7](samples/in/adt_a08_MRN1001.hl7) | Patient address update |
 | [MRN1001_20261216.csv](samples/in/MRN1001_20261216.csv) | Three valid measurements |
 | [MRN1001_20261217_invalid.csv](samples/in/MRN1001_20261217_invalid.csv) | One invalid row and one valid row |
 | [MRN9999_20261216.csv](samples/in/MRN9999_20261216.csv) | Unknown patient |
