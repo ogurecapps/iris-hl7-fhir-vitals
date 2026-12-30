@@ -8,7 +8,29 @@ A patient measures blood pressure at home and exports a CSV file from the OMRON 
 
 ## Status
 
-Early development: only the sample data is available so far. There is no code and there are no setup instructions yet.
+Early development: the container starts with both namespaces and an empty FHIR R4 server. Message processing is not implemented yet.
+
+## Quick start
+
+Requires Docker with Compose v2.
+
+```bash
+git clone https://github.com/ogurecapps/iris-hl7-fhir-vitals.git
+cd iris-hl7-fhir-vitals
+docker compose up -d --build --wait
+```
+
+The first build takes a few minutes, mostly to download the base image.
+
+| What | Address |
+|---|---|
+| FHIR server metadata | http://localhost:52774/fhir/r4/metadata |
+| Management Portal, VS Code | http://localhost:52774/csp/sys/UtilHome.csp |
+| SuperServer (JDBC, ODBC) | `localhost:1974` |
+
+Log in as `_SYSTEM` with the password `SYS`. Ports are published on `127.0.0.1` only. To change them, set `WEB_PORT` and `SUPERSERVER_PORT` in a `.env` file.
+
+IRIS data is kept in a Docker volume and survives container restarts. The volume also holds the compiled classes, so after changing the source code recreate it with `docker compose down -v` before building again. This deletes all stored patients and measurements.
 
 ## How it will work
 

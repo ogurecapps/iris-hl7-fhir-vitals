@@ -1,0 +1,37 @@
+name: iris-hl7-fhir-vitals
+
+services:
+  data-init:
+    build: .
+    image: iris-hl7-fhir-vitals
+    user: root
+    entrypoint: ["install", "-d", "-m", "0777"]
+    command: ["/data/adt", "/data/in", "/data/archive", "/data/rejected", "/data/oru"]
+    volumes:
+      - ./data:/data
+
+  iris:
+    image: iris-hl7-fhir-vitals
+    container_name: vitals-gateway
+    depends_on:
+      data-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    environment:
+      ISC_DATA_DIRECTORY: /durable/iris
+    ports:
+      - "127.0.0.1:${WEB_PORT:-52774}:52773"
+      - "127.0.0.1:${SUPERSERVER_PORT:-1974}:1972"
+    volumes:
+      - ./data:/data
+      - iris-durable:/durable
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:52773/fhir/r4/metadata"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 120s
+      start_interval: 3s
+
+volumes:
+  iris-durable:
