@@ -1,15 +1,7 @@
-Include (HS.FHIRServer, HS.HC.TraceHelper)
+Include HS.HC.TraceHelper
 
-Class VitalsGateway.Process.Adt Extends (Ens.BusinessProcess, HS.HC.Util.Trace.Helper)
+Class VitalsGateway.Process.Adt Extends (Ens.BusinessProcess, HS.HC.Util.Trace.Helper, VitalsGateway.Util.FhirClient)
 {
-
-Parameter MRNSYSTEM = "https://example.org/vitals-gateway/mrn";
-
-Parameter SETTINGS = "FhirOperation:Basic:selector?context={Ens.ContextSearch/ProductionItems?targets=1&productionName=@productionId},FhirEndpoint:Basic";
-
-Property FhirOperation As Ens.DataType.ConfigName [ InitialExpression = "HS.FHIRServer.Interop.Operation" ];
-
-Property FhirEndpoint As %String [ InitialExpression = "/fhir/r4" ];
 
 Method OnRequest(pRequest As EnsLib.HL7.Message, Output pResponse As %Library.Persistent) As %Status
 {
@@ -47,27 +39,10 @@ ClassMethod ExtractPatient(bundle As %DynamicObject, Output patient As %DynamicO
 
 Method SavePatient(patient As %DynamicObject, mrn As %String) As %Status
 {
-    Set stream = ##class(HS.SDA3.QuickStream).%New(, 0)
-    Do patient.%ToJSON(stream)
-    Set sc = stream.GSave()
-    Return:$$$ISERR(sc) sc
-
-    Set request = ##class(HS.FHIRServer.Interop.Request).%New()
-    Set request.QuickStreamId = stream.%Id()
-    Set request.Request.SessionApplication = ..FhirEndpoint
-    Set request.Request.RequestMethod = "PUT"
-    Set request.Request.RequestPath = "/Patient"
-    Set request.Request.QueryString = "identifier="_$ZCONVERT(..#MRNSYSTEM_"|"_mrn, "O", "URL")
-    Set request.Request.Prefer = "return=representation"
-    Set request.Request.RequestFormatCode = $$$FHIRContentCodeJSON
-    Set request.Request.ResponseFormatCode = $$$FHIRContentCodeJSON
-
-    Set sc = ..SendRequestSync(..FhirOperation, request, .response)
-    Return:$$$ISERR(sc) sc
-    
-    Set status = response.Response.Status
-    Return:$EXTRACT(status)'=2 $$$ERROR($$$EnsErrGeneral, $$$FormatText("FHIR server returned '%1' for patient %2", status, mrn))
-    Return $$$OK
+    Set sc = ..CreateRequest("PUT", "/Patient", ..MrnQuery(mrn), patient, .request)
+    Set:$$$ISOK(sc) sc = ..SendRequestSync(..FhirOperation, request, .response)
+    Set:$$$ISOK(sc) sc = ..CheckStatus(response)
+    Return sc
 }
 
 Storage Default

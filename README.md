@@ -8,7 +8,7 @@ A patient measures blood pressure at home and exports a CSV file from the OMRON 
 
 ## Status
 
-Early development. Patient registration works: an ADT message from the hospital creates or updates a FHIR Patient. Loading measurements and sending ORU^R01 are not implemented yet.
+Early development. Patient registration works: an ADT message from the hospital creates or updates a FHIR Patient. CSV files are read and validated. Storing measurements in FHIR and sending ORU^R01 are not implemented yet.
 
 ## Quick start
 
@@ -42,6 +42,68 @@ curl -u _SYSTEM:SYS "http://localhost:52774/fhir/r4/Patient?identifier=MRN1001"
 ```
 
 `adt_a08_MRN1001.hl7` changes the address of the same patient. The full message path is visible in the Management Portal: Interoperability, View, Messages, in both namespaces.
+
+### Load measurements
+
+Register the patient first, then drop a CSV file into the input folder:
+
+```bash
+cp samples/in/MRN1001_20261216.csv data/in/
+```
+
+Processed files are moved to `data/archive`. Rejected data goes to `data/rejected`:
+
+- A whole file is rejected if its header is not an OMRON Connect one, its name does not start with an MRN, or the patient is not registered. The file is copied there with a `.log` file next to it.
+- A single invalid row is written to the `.log` file, and the remaining rows are still processed.
+
+| Reason | Meaning |
+|---|---|
+| `UNSUPPORTED_FORMAT` | Unexpected header |
+| `UNKNOWN_PATIENT` | No MRN in the file name, or no such patient |
+| `BAD_FORMAT` | A required value is empty or cannot be read |
+| `BAD_TIMEZONE` | Unknown time zone |
+| `FUTURE_DATE` | Measured more than 24 hours in the future |
+| `OUT_OF_RANGE` | A value outside the configured limits |
+| `SYS_LE_DIA` | Systolic pressure is not higher than diastolic |
+
+If the FHIR server fails while the patient is being looked up, the file stays in `data/in`. It is processed again after the service is restarted.
+
+### Change the CSV structure
+
+The file structure is described in the `XData RecordMap` block of [Omron.cls](src/VitalsGateway/RecordMap/Omron.cls). The rest of that class and [Record.cls](src/VitalsGateway/RecordMap/Omron/Record.cls) are generated from it, and compiling the class does not regenerate them. To read files with different columns:
+
+1. Edit the fields in `XData RecordMap`. Set the new header line in the `HEADER` parameter of [OmronFile.cls](src/VitalsGateway/Service/OmronFile.cls), without quotes.
+
+2. Copy the class into the container and open an IRIS terminal:
+
+   ```bash
+   docker compose cp src/VitalsGateway/RecordMap/Omron.cls iris:/tmp/Omron.cls
+   docker compose exec iris iris session IRIS -U GATEWAY
+   ```
+
+3. Load the class, generate the parser and export the result:
+
+   ```objectscript
+   do $system.OBJ.Load("/tmp/Omron.cls", "ck")
+   set sc = ##class(EnsLib.RecordMap.Generator).GenerateObject("VitalsGateway.RecordMap.Omron", , , , , , , 0)
+   do $system.Status.DisplayError(sc)
+   do $system.OBJ.ExportUDL("VitalsGateway.RecordMap.Omron.cls", "/tmp/OmronGenerated.cls")
+   do $system.OBJ.ExportUDL("VitalsGateway.RecordMap.Omron.Record.cls", "/tmp/Record.cls")
+   halt
+   ```
+
+   The last argument, `0`, allows the generator to overwrite the existing classes.
+
+4. Copy the generated classes back:
+
+   ```bash
+   docker compose cp iris:/tmp/OmronGenerated.cls src/VitalsGateway/RecordMap/Omron.cls
+   docker compose cp iris:/tmp/Record.cls src/VitalsGateway/RecordMap/Omron/Record.cls
+   ```
+
+5. Recreate the volume and build again, as described in [Quick start](#quick-start).
+
+If you rename or remove a field that is validated, also update [Measurement.cls](src/VitalsGateway/Process/Measurement.cls).
 
 ## How it will work
 

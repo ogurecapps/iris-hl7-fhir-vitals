@@ -14,9 +14,24 @@ XData ProductionDefinition
         <Setting Target="Host" Name="TargetConfigNames">VitalsGateway.Process.Adt</Setting>
     </Item>
     <Item Name="VitalsGateway.Process.Adt" ClassName="VitalsGateway.Process.Adt" PoolSize="1" Enabled="true">
-        <Setting Target="Host" Name="FhirOperation">HS.FHIRServer.Interop.Operation</Setting>
-        <Setting Target="Host" Name="FhirEndpoint">/fhir/r4</Setting>
         <Setting Target="Host" Name="TraceOperations">*FULL*</Setting>
+    </Item>
+    <Item Name="VitalsGateway.Service.OmronFile" ClassName="VitalsGateway.Service.OmronFile" PoolSize="1" Enabled="true">
+        <Setting Target="Adapter" Name="FilePath">/data/in</Setting>
+        <Setting Target="Adapter" Name="FileSpec">*.csv</Setting>
+        <Setting Target="Adapter" Name="ArchivePath">/data/archive</Setting>
+        <Setting Target="Adapter" Name="Charset">UTF-8</Setting>
+        <Setting Target="Host" Name="RecordMap">VitalsGateway.RecordMap.Omron</Setting>
+        <Setting Target="Host" Name="HeaderCount">1</Setting>
+        <Setting Target="Host" Name="TargetConfigNames">VitalsGateway.Process.Measurement</Setting>
+        <Setting Target="Host" Name="RejectedOperation">VitalsGateway.Operation.Rejected</Setting>
+    </Item>
+    <Item Name="VitalsGateway.Process.Measurement" ClassName="VitalsGateway.Process.Measurement" PoolSize="1" Enabled="true">
+        <Setting Target="Host" Name="RejectedOperation">VitalsGateway.Operation.Rejected</Setting>
+    </Item>
+    <Item Name="VitalsGateway.Operation.Rejected" ClassName="VitalsGateway.Operation.Rejected" PoolSize="1" Enabled="true">
+        <Setting Target="Adapter" Name="FilePath">/data/rejected</Setting>
+        <Setting Target="Adapter" Name="Charset">UTF-8</Setting>
     </Item>
     <Item Name="HS.FHIRServer.Interop.Operation" ClassName="HS.FHIRServer.Interop.Operation" PoolSize="1" Enabled="true">
         <Setting Target="Host" Name="TraceOperations">*FULL*</Setting>
