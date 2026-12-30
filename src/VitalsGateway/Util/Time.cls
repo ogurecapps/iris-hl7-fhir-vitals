@@ -12,10 +12,10 @@ ClassMethod AddOffset(local As %String, timezone As %String) As %String [ Langua
     return datetime.strptime(local, "%Y/%m/%d %H:%M").replace(tzinfo=zone).isoformat()
 }
 
-ClassMethod ToUtc(time As %String) As %String [ Language = python ]
+ClassMethod ToUtc(time As %String, format As %String = "%Y-%m-%d %H:%M:%S") As %String [ Language = python ]
 {
     from datetime import datetime, timezone
-    return datetime.fromisoformat(time).astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+    return datetime.fromisoformat(time).astimezone(timezone.utc).strftime(format)
 }
 
 }

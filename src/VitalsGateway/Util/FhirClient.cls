@@ -5,6 +5,8 @@ Class VitalsGateway.Util.FhirClient
 
 Parameter MRNSYSTEM = "https://example.org/vitals-gateway/mrn";
 
+Parameter MEASUREMENTSYSTEM = "https://example.org/vitals-gateway/measurement";
+
 Parameter SETTINGS = "FhirOperation:Basic:selector?context={Ens.ContextSearch/ProductionItems?targets=1&productionName=@productionId},FhirEndpoint:Basic";
 
 /// Operation that sends requests to the FHIR server

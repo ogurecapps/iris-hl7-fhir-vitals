@@ -8,7 +8,7 @@ A patient measures blood pressure at home and exports a CSV file from the OMRON 
 
 ## Status
 
-Early development. Patient registration works: an ADT message from the hospital creates or updates a FHIR Patient. CSV files are read and validated. Storing measurements in FHIR and sending ORU^R01 are not implemented yet.
+Early development. Patient registration works: an ADT message from the hospital creates or updates a FHIR Patient. Measurements from CSV files are validated and stored in FHIR. Sending ORU^R01 is not implemented yet.
 
 ## Quick start
 
@@ -49,7 +49,10 @@ Register the patient first, then drop a CSV file into the input folder:
 
 ```bash
 cp samples/in/MRN1001_20261216.csv data/in/
+curl -u _SYSTEM:SYS "http://localhost:52774/fhir/r4/Observation?code=85354-9"
 ```
+
+The request returns three blood pressure measurements. Heart rate is stored separately with the code `8867-4`. Loading the same file again adds nothing.
 
 Processed files are moved to `data/archive`. Rejected data goes to `data/rejected`:
 
@@ -66,7 +69,7 @@ Processed files are moved to `data/archive`. Rejected data goes to `data/rejecte
 | `OUT_OF_RANGE` | A value outside the configured limits |
 | `SYS_LE_DIA` | Systolic pressure is not higher than diastolic |
 
-If the FHIR server fails while the patient is being looked up, the file stays in `data/in`. It is processed again after the service is restarted.
+If the FHIR server fails while the patient is being looked up, the file stays in `data/in`. It is processed again after the service is restarted. If the failure happens while a measurement is being saved, the error is shown in the Event Log, and the file can be loaded again.
 
 ### Change the CSV structure
 

@@ -1,4 +1,4 @@
-Class VitalsGateway.Process.Measurement Extends Ens.BusinessProcess
+Class VitalsGateway.Process.Measurement Extends (Ens.BusinessProcess, VitalsGateway.Util.FhirClient, VitalsGateway.Util.Time)
 {
 
 Parameter SETTINGS = "RejectedOperation:Basic:selector?context={Ens.ContextSearch/ProductionItems?targets=1&productionName=@productionId},FutureToleranceHours:Limits,SystolicMin:Limits,SystolicMax:Limits,DiastolicMin:Limits,DiastolicMax:Limits,PulseMin:Limits,PulseMax:Limits";
@@ -32,17 +32,25 @@ Method OnRequest(pRequest As VitalsGateway.Message.Measurement, Output pResponse
     Set reason = ..Validate(pRequest.Record)
     Return:reason'="" ..Reject(pRequest, reason)
 
-    Return $$$OK
+    Return ..SaveMeasurement(pRequest)
+}
+
+Method SaveMeasurement(measurement As VitalsGateway.Message.Measurement) As %Status
+{
+    Set sc = ..CreateRequest("POST", "/", , ##class(VitalsGateway.Transform.Omron2FhirBundle).Transform(measurement), .request)
+    Set:$$$ISOK(sc) sc = ..SendRequestSync(..FhirOperation, request, .response)
+    Set:$$$ISOK(sc) sc = ..CheckStatus(response)
+    Return sc
 }
 
 Method Validate(record As VitalsGateway.RecordMap.Omron.Record) As %String
 {
     Return:'..IsWellFormed(record) "BAD_FORMAT"
 
-    Set measuredAt = ##class(VitalsGateway.Util.Time).AddOffset(record.MeasurementDate, record.Timezone)
+    Set measuredAt = ..AddOffset(record.MeasurementDate, record.Timezone)
     Return:measuredAt="" "BAD_TIMEZONE"
     Set limit = $SYSTEM.SQL.Functions.DATEADD("hour", ..FutureToleranceHours, $ZDATETIME($ZTIMESTAMP, 3))
-    Return:##class(VitalsGateway.Util.Time).ToUtc(measuredAt)]limit "FUTURE_DATE"
+    Return:..ToUtc(measuredAt)]limit "FUTURE_DATE"
 
     Return:(record.Systolic < ..SystolicMin)||(record.Systolic > ..SystolicMax) "OUT_OF_RANGE"
     Return:(record.Diastolic < ..DiastolicMin)||(record.Diastolic > ..DiastolicMax) "OUT_OF_RANGE"
@@ -102,6 +110,12 @@ Storage Default
 </Value>
 <Value name="8">
 <Value>PulseMax</Value>
+</Value>
+<Value name="9">
+<Value>FhirOperation</Value>
+</Value>
+<Value name="10">
+<Value>FhirEndpoint</Value>
 </Value>
 </Data>
 <DefaultData>MeasurementDefaultData</DefaultData>
