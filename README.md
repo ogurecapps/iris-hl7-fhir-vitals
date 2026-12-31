@@ -4,13 +4,39 @@
 
 A home blood pressure monitoring gateway built on InterSystems IRIS for Health Community.
 
-A patient measures blood pressure at home and exports a CSV file from the OMRON Connect app. The gateway stores the measurements in FHIR R4 and sends them to the hospital system over HL7 v2. Patients are registered by ADT messages coming from the same hospital system.
+Patients measure blood pressure at home, but the results stay in a phone app, while hospital systems expect HL7 v2 messages or a FHIR API. This gateway connects the two:
+
+- registers patients from the hospital's ADT messages;
+- reads CSV files exported from the OMRON Connect app and validates every row;
+- stores patients and measurements in a FHIR R4 server;
+- sends each new measurement to the hospital as an HL7 v2 ORU^R01 message.
 
 > **For demonstration only.** Basic authentication, no TLS or OAuth. This project is not intended for real patient data, does not make diagnoses and does not give medical advice.
 
-## Status
+## How it works
 
-The full path works: an ADT message from the hospital creates or updates a FHIR Patient, measurements from CSV files are validated and stored in FHIR, and each new measurement is sent to the hospital as ORU^R01.
+```
+ Hospital (HOSPITAL)              Gateway (GATEWAY)
+
+ ADT^A04 / A08  ----- MLLP ---->  HL7 v2 > SDA3 > FHIR Patient
+                                              |
+                                              v
+                                      FHIR R4 (/fhir/r4)
+                                              ^
+ OMRON Connect CSV ---- file --->  validation > FHIR Observation
+                                              |
+ ORU^R01        <---- MLLP -----  measurement to HL7 v2
+```
+
+1. **Patient.** The hospital sends an ADT message. The gateway converts it to SDA3 and then to FHIR, and creates or updates the Patient by the MRN.
+2. **Measurements.** A CSV file appears in the input folder. Each valid row becomes two FHIR Observations, blood pressure and heart rate, saved in one transaction.
+3. **Results.** The gateway polls the FHIR server for new measurements, builds ORU^R01 from the Observations and the Patient, sends it over MLLP and waits for the acknowledgment.
+
+The hospital is simulated by a separate namespace, `HOSPITAL`, in the same container. The gateway works in `GATEWAY`, and the two exchange messages over real MLLP.
+
+Every step is visible in the message trace of the Management Portal. This is one measurement on its way from FHIR to the hospital, with the ORU^R01 message on the right:
+
+![Visual Trace of a measurement sent to the hospital](assets/visual-trace.png)
 
 ## Quick start
 
@@ -34,7 +60,9 @@ Log in as `_SYSTEM` with the password `SYS`. Ports are published on `127.0.0.1` 
 
 IRIS data is kept in a Docker volume and survives container restarts. The volume also holds the compiled classes, so after changing the source code recreate it with `docker compose down -v` before building again. This deletes all stored patients and measurements.
 
-### Register a patient
+## Try it
+
+### 1. Register a patient
 
 Drop an ADT file into the hospital folder and read the patient from the FHIR server a few seconds later:
 
@@ -43,9 +71,9 @@ cp samples/in/adt_a04_MRN1001.hl7 data/adt/
 curl -u _SYSTEM:SYS "http://localhost:52774/fhir/r4/Patient?identifier=MRN1001"
 ```
 
-`adt_a08_MRN1001.hl7` changes the address of the same patient. The full message path is visible in the Management Portal: Interoperability, View, Messages, in both namespaces.
+`adt_a08_MRN1001.hl7` changes the address of the same patient.
 
-### Load measurements
+### 2. Load measurements
 
 Register the patient first, then drop a CSV file into the input folder:
 
@@ -56,7 +84,32 @@ curl -u _SYSTEM:SYS "http://localhost:52774/fhir/r4/Observation?code=85354-9"
 
 The request returns three blood pressure measurements. Heart rate is stored separately with the code `8867-4`. Loading the same file again adds nothing.
 
-Processed files are moved to `data/archive`. Rejected data goes to `data/rejected`:
+### 3. Receive the results in the hospital
+
+New measurements are sent to the hospital automatically. The gateway checks the FHIR server every 30 seconds, and the hospital writes each ORU^R01 message to a separate file:
+
+```bash
+ls data/oru
+```
+
+To see the message path, open the Management Portal: Interoperability, View, Messages. Both namespaces, `GATEWAY` and `HOSPITAL`, have their own messages.
+
+## Files
+
+| | File | Folder | What it contains |
+|---|---|---|---|
+| Input | ADT^A04 / A08 | `data/adt` | Patient |
+| Input | CSV | `data/in` | Measurements |
+| Output | ORU^R01 | `data/oru` | One measurement with patient details |
+| Output | Rejected files and logs | `data/rejected` | Data that did not pass validation |
+
+The patient MRN is taken from the name of the CSV file, for example `MRN1001_20261216.csv`, because the file itself contains no patient data. Processed files are moved to `data/archive`.
+
+## Error handling
+
+### Rejected data
+
+Rejected data goes to `data/rejected`:
 
 - A whole file is rejected if its header is not an OMRON Connect one, its name does not start with an MRN, or the patient is not registered. The file is copied there with a `.log` file next to it.
 - A single invalid row is written to the `.log` file, and the remaining rows are still processed.
@@ -73,19 +126,13 @@ Processed files are moved to `data/archive`. Rejected data goes to `data/rejecte
 
 If the FHIR server fails while the patient is being looked up, the file stays in `data/in`. It is processed again after the service is restarted. If the failure happens while a measurement is being saved, the error is shown in the Event Log, and the file can be loaded again.
 
-### Receive the results in the hospital
-
-New measurements are sent to the hospital automatically. The gateway checks the FHIR server every 30 seconds, and the hospital writes each ORU^R01 message to a separate file:
-
-```bash
-ls data/oru
-```
+### Delivery to the hospital
 
 - If the hospital is unavailable or does not answer, the gateway tries again until the message is accepted.
 - If the hospital rejects a message, the error is shown in the Event Log and the next measurements are still sent. The message can be resent from the Management Portal.
 - If an acknowledgment is lost, the hospital may receive the same measurement twice. Both messages have the same measurement key in OBR-3.
 
-### Collect errors
+### Alerts for log collectors
 
 Every alert of the gateway is written to the standard output of the container as one JSON line, so Filebeat, Fluent Bit and similar collectors can read it. IRIS writes its own text log to the same output:
 
@@ -102,6 +149,23 @@ docker logs vitals-gateway | grep '^{'
 - If a service keeps failing with the same error, one alert is sent. The next one is sent after a recovery and a new failure.
 - Rejected CSV files raise an alert, rejected rows do not.
 - To write to a regular file, change `FilePath` and `FileName` of the `Ens.Alert` item in the production.
+
+## Design decisions
+
+| Decision | Reason |
+|---|---|
+| Only ADT messages create patients | Patient data has one source, as in a real hospital |
+| ORU^R01 is built from FHIR, not from the CSV | The hospital receives only what is already saved, and a failure on its side does not affect loading files |
+| Each measurement has a key made of the MRN, device model and time in UTC | FHIR conditional create uses it to skip duplicates when a file is loaded again |
+| A measurement is marked as sent only after the hospital answers | Nothing is lost if the hospital or the gateway stops |
+| Standard IRIS components where possible | Own code is left for validation, mapping and polling |
+
+Known limitations:
+
+- Two measurements of one patient made with the same device model within one minute are treated as duplicates: the CSV has no seconds and no serial number.
+- The measurement key is longer than the HL7 2.5.1 schema allows for OBR-3. A receiver that checks field sizes may reject the message.
+
+## Development
 
 ### Run the tests
 
@@ -165,45 +229,18 @@ The file structure is described in the `XData RecordMap` block of [Omron.cls](sr
 
 If you rename or remove a field that is validated, also update [Measurement.cls](src/VitalsGateway/Process/Measurement.cls).
 
-## How it works
-
-```
- Hospital (HOSPITAL)              Gateway (GATEWAY)
-
- ADT^A04 / A08  ----- MLLP ---->  HL7 v2 > SDA3 > FHIR Patient
-                                              |
-                                              v
-                                      FHIR R4 (/fhir/r4)
-                                              ^
- OMRON Connect CSV ---- file --->  validation > FHIR Observation
-                                              |
- ORU^R01        <---- MLLP -----  measurement to HL7 v2
-```
-
-- The hospital is simulated by a separate namespace in the same container, and messages are exchanged over real MLLP.
-- The patient MRN is taken from the file name, for example `MRN1001_20261216.csv`, because the CSV itself contains no patient data.
-- Each CSV row produces two Observation resources: blood pressure and heart rate.
-- ORU^R01 is sent to the hospital only after the data is saved in FHIR.
-- Loading the same file again does not create duplicates.
-- Invalid rows are rejected with a reason code, and the remaining rows are still processed.
-
-### Input and output files
-
-| | File | Where | What it contains |
-|---|---|---|---|
-| Input | ADT^A04 / A08 | HOSPITAL, `data/adt` | Patient |
-| Input | CSV | GATEWAY, `data/in` | Measurements |
-| Output | ORU^R01 | HOSPITAL, `data/oru` | Measurements with patient details |
-
-Each measurement produces its own ORU^R01 message. Patients and measurements are also available through the FHIR API at `/fhir/r4`.
-
 ## Technologies
 
-- InterSystems IRIS for Health Community 2026.1: Interoperability and FHIR server
-- HL7 v2.5.1 (ADT, ORU) over MLLP
-- FHIR R4, Blood Pressure and Heart Rate profiles
-- SDA3, LOINC, UCUM
-- Docker
+| Area | What is used |
+|---|---|
+| Platform | InterSystems IRIS for Health Community 2026.1, ObjectScript, Embedded Python for time zones |
+| Integration | IRIS Interoperability: productions, business services, processes and operations, Record Map for CSV, message trace, alerts |
+| HL7 v2 | Version 2.5.1, ADT^A04 / A08 and ORU^R01, MLLP, acknowledgments, escape sequences, UTF-8 |
+| FHIR | R4 server and REST API, Patient and Observation, Blood Pressure and Heart Rate profiles, transaction Bundles, conditional create and update, search with `_include`, `_lastUpdated` and paging |
+| Transformations | HL7 v2 to SDA3 to FHIR with the built-in IRIS converters, CSV to FHIR and FHIR to HL7 v2 with own mappings |
+| Terminology | LOINC for observations, UCUM for units |
+| Testing | `%UnitTest`, end-to-end tests with simulated hospital outages, GitHub Actions |
+| Operations | Docker Compose, automated installation with `%Installer`, JSON alerts in the Elastic Common Schema format |
 
 ## Sample data
 
@@ -221,6 +258,8 @@ All data in [samples/](samples/) is fictional.
 
 Keep your own measurements in `data/` only: this folder is excluded from git.
 
----
+## License
+
+[Apache License 2.0](LICENSE)
 
 This project is not affiliated with HL7 International, InterSystems or OMRON.
