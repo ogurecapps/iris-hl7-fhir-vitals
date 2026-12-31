@@ -15,24 +15,15 @@ Patients measure blood pressure at home, but the results stay in a phone app, wh
 
 ## How it works
 
-```
- Hospital (HOSPITAL)              Gateway (GATEWAY)
-
- ADT^A04 / A08  ----- MLLP ---->  HL7 v2 > SDA3 > FHIR Patient
-                                              |
-                                              v
-                                      FHIR R4 (/fhir/r4)
-                                              ^
- OMRON Connect CSV ---- file --->  validation > FHIR Observation
-                                              |
- ORU^R01        <---- MLLP -----  measurement to HL7 v2
-```
+<img src="assets/how-it-works.gif" width="660" alt="Animated diagram: the hospital registers a patient, measurements arrive as a CSV file, results return to the hospital as ORU^R01">
 
 1. **Patient.** The hospital sends an ADT message. The gateway converts it to SDA3 and then to FHIR, and creates or updates the Patient by the MRN.
 2. **Measurements.** A CSV file appears in the input folder. Each valid row becomes two FHIR Observations, blood pressure and heart rate, saved in one transaction.
 3. **Results.** The gateway polls the FHIR server for new measurements, builds ORU^R01 from the Observations and the Patient, sends it over MLLP and waits for the acknowledgment.
 
 The hospital is simulated by a separate namespace, `HOSPITAL`, in the same container. The gateway works in `GATEWAY`, and the two exchange messages over real MLLP.
+
+The steps at the patient's home, the file sync and the hospital screens show where the gateway fits and are not part of this project. Here you copy the files into the folders yourself, and the simulated hospital saves the received messages to files.
 
 Every step is visible in the message trace of the Management Portal. This is one measurement on its way from FHIR to the hospital, with the ORU^R01 message on the right:
 
@@ -262,4 +253,4 @@ Keep your own measurements in `data/` only: this folder is excluded from git.
 
 [Apache License 2.0](LICENSE)
 
-This project is not affiliated with HL7 International, InterSystems or OMRON.
+This project is not affiliated with HL7 International, InterSystems, OMRON or Google.
