@@ -7,6 +7,7 @@ XData ProductionDefinition
     <ActorPoolSize>1</ActorPoolSize>
     <Item Name="EnsLib.HL7.Service.TCPService" ClassName="EnsLib.HL7.Service.TCPService" PoolSize="1" Enabled="true">
         <Setting Target="Adapter" Name="Port">2575</Setting>
+        <Setting Target="Host" Name="DefCharEncoding">UTF-8</Setting>
         <Setting Target="Host" Name="Framing">MLLP</Setting>
         <Setting Target="Host" Name="MessageSchemaCategory">2.5.1</Setting>
         <Setting Target="Host" Name="LocalFacilityApplication">HOME:VITALSGW</Setting>
@@ -50,6 +51,7 @@ XData ProductionDefinition
     <Item Name="EnsLib.HL7.Operation.TCPOperation" ClassName="EnsLib.HL7.Operation.TCPOperation" PoolSize="1" Enabled="true">
         <Setting Target="Adapter" Name="IPAddress">localhost</Setting>
         <Setting Target="Adapter" Name="Port">2576</Setting>
+        <Setting Target="Host" Name="DefCharEncoding">UTF-8</Setting>
         <Setting Target="Host" Name="Framing">MLLP</Setting>
         <Setting Target="Host" Name="FailureTimeout">15</Setting>
         <Setting Target="Host" Name="ReplyCodeActions">:?A=C,:*=W,:~=W</Setting>
