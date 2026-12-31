@@ -36,6 +36,25 @@ XData ProductionDefinition
     <Item Name="HS.FHIRServer.Interop.Operation" ClassName="HS.FHIRServer.Interop.Operation" PoolSize="1" Enabled="true">
         <Setting Target="Host" Name="TraceOperations">*FULL*</Setting>
     </Item>
+    <Item Name="VitalsGateway.Service.FhirPoller" ClassName="VitalsGateway.Service.IntervalCall" PoolSize="1" Enabled="true">
+        <Setting Target="Adapter" Name="CallInterval">30</Setting>
+        <Setting Target="Host" Name="TargetConfigNames">VitalsGateway.Process.FhirPoller</Setting>
+        <Setting Target="Host" Name="AsyncCall">0</Setting>
+    </Item>
+    <Item Name="VitalsGateway.Process.FhirPoller" ClassName="VitalsGateway.Process.FhirPoller" PoolSize="1" Enabled="true">
+        <Setting Target="Host" Name="OruProcess">VitalsGateway.Process.Oru</Setting>
+    </Item>
+    <Item Name="VitalsGateway.Process.Oru" ClassName="VitalsGateway.Process.Oru" PoolSize="1" Enabled="true">
+        <Setting Target="Host" Name="OruOperation">EnsLib.HL7.Operation.TCPOperation</Setting>
+    </Item>
+    <Item Name="EnsLib.HL7.Operation.TCPOperation" ClassName="EnsLib.HL7.Operation.TCPOperation" PoolSize="1" Enabled="true">
+        <Setting Target="Adapter" Name="IPAddress">localhost</Setting>
+        <Setting Target="Adapter" Name="Port">2576</Setting>
+        <Setting Target="Host" Name="Framing">MLLP</Setting>
+        <Setting Target="Host" Name="FailureTimeout">15</Setting>
+        <Setting Target="Host" Name="ReplyCodeActions">:?A=C,:*=W,:~=W</Setting>
+        <Setting Target="Host" Name="AlertOnError">1</Setting>
+    </Item>
     <Item Name="HS.Util.Trace.Operations" ClassName="HS.Util.Trace.Operations" PoolSize="1" Enabled="true"/>
 </Production>
 }

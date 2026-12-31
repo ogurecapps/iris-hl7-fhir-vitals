@@ -8,7 +8,7 @@ A patient measures blood pressure at home and exports a CSV file from the OMRON 
 
 ## Status
 
-Early development. Patient registration works: an ADT message from the hospital creates or updates a FHIR Patient. Measurements from CSV files are validated and stored in FHIR. Sending ORU^R01 is not implemented yet.
+The full path works: an ADT message from the hospital creates or updates a FHIR Patient, measurements from CSV files are validated and stored in FHIR, and each new measurement is sent to the hospital as ORU^R01.
 
 ## Quick start
 
@@ -71,6 +71,18 @@ Processed files are moved to `data/archive`. Rejected data goes to `data/rejecte
 
 If the FHIR server fails while the patient is being looked up, the file stays in `data/in`. It is processed again after the service is restarted. If the failure happens while a measurement is being saved, the error is shown in the Event Log, and the file can be loaded again.
 
+### Receive the results in the hospital
+
+New measurements are sent to the hospital automatically. The gateway checks the FHIR server every 30 seconds, and the hospital writes each ORU^R01 message to a separate file:
+
+```bash
+ls data/oru
+```
+
+- If the hospital is unavailable or does not answer, the gateway tries again until the message is accepted.
+- If the hospital rejects a message, the error is shown in the Event Log and the next measurements are still sent. The message can be resent from the Management Portal.
+- If an acknowledgment is lost, the hospital may receive the same measurement twice. Both messages have the same measurement key in OBR-3.
+
 ### Change the CSV structure
 
 The file structure is described in the `XData RecordMap` block of [Omron.cls](src/VitalsGateway/RecordMap/Omron.cls). The rest of that class and [Record.cls](src/VitalsGateway/RecordMap/Omron/Record.cls) are generated from it, and compiling the class does not regenerate them. To read files with different columns:
@@ -108,7 +120,7 @@ The file structure is described in the `XData RecordMap` block of [Omron.cls](sr
 
 If you rename or remove a field that is validated, also update [Measurement.cls](src/VitalsGateway/Process/Measurement.cls).
 
-## How it will work
+## How it works
 
 ```
  Hospital (HOSPITAL)              Gateway (GATEWAY)

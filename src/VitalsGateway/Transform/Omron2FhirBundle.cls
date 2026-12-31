@@ -10,16 +10,16 @@ ClassMethod Transform(source As VitalsGateway.Message.Measurement) As %DynamicOb
     Set measuredAt = ..AddOffset(record.MeasurementDate, record.Timezone)
     Set key = source.Mrn_"-"_$ZSTRIP(record.Device, "*CPW", "", "-")_"-"_..ToUtc(measuredAt, "%Y%m%dT%H%MZ")
 
-    Set pressure = ..CreateObservation(source, measuredAt, key_"-BP", "bp", "85354-9", "Blood pressure panel with all children optional")
+    Set pressure = ..CreateObservation(source, measuredAt, key_"-BP", "bp", ##class(VitalsGateway.Util.Loinc).#BLOODPRESSURE, "Blood pressure panel with all children optional")
     Set pressure.component = [
-        (..CreatePressure("8480-6", "Systolic blood pressure", record.Systolic)),
-        (..CreatePressure("8462-4", "Diastolic blood pressure", record.Diastolic))
+        (..CreatePressure(##class(VitalsGateway.Util.Loinc).#SYSTOLIC, "Systolic blood pressure", record.Systolic)),
+        (..CreatePressure(##class(VitalsGateway.Util.Loinc).#DIASTOLIC, "Diastolic blood pressure", record.Diastolic))
     ]
     Do ..AddIndicator(pressure.component, "irregular-heartbeat", "Irregular heartbeat detected", record.IrregularHeartbeat)
     Do ..AddIndicator(pressure.component, "body-movement", "Body movement", record.BodyMovement)
     Do ..AddIndicator(pressure.component, "cuff-wrap", "Cuff wrap guide", record.CuffWrap)
 
-    Set pulse = ..CreateObservation(source, measuredAt, key_"-HR", "heartrate", "8867-4", "Heart rate")
+    Set pulse = ..CreateObservation(source, measuredAt, key_"-HR", "heartrate", ##class(VitalsGateway.Util.Loinc).#HEARTRATE, "Heart rate")
     Set pulse.valueQuantity = ..CreateQuantity(record.Pulse, "beats/minute", "/min")
 
     Return {"resourceType": "Bundle", "type": "transaction", "entry": [(..CreateEntry(pressure)), (..CreateEntry(pulse))]}

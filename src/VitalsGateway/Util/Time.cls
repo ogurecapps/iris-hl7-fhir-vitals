@@ -18,4 +18,9 @@ ClassMethod ToUtc(time As %String, format As %String = "%Y-%m-%d %H:%M:%S") As %
     return datetime.fromisoformat(time).astimezone(timezone.utc).strftime(format)
 }
 
+ClassMethod ToHl7(time As %String) As %String
+{
+    Return $TRANSLATE($EXTRACT(time, 1, 19), "-T:")_$TRANSLATE($EXTRACT(time, 20, *), ":")
+}
+
 }
