@@ -17,6 +17,8 @@ docker-compose.override.yml
 
 # OS and editors
 .DS_Store
-.vscode/
+**/.vscode/*
+!**/.vscode/settings.json
 .idea/
 *.code-workspace
+!/vitals.code-workspace

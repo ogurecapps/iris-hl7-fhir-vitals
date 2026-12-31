@@ -1,0 +1,37 @@
+{
+    "folders": [
+        {
+            "name": "project",
+            "path": "."
+        },
+        {
+            "name": "GATEWAY",
+            "path": "src/VitalsGateway"
+        },
+        {
+            "name": "HOSPITAL",
+            "path": "src/DemoHospital"
+        }
+    ],
+    "settings": {
+        "editor.formatOnSave": true,
+        "objectscript.refreshClassesOnSync": true,
+        "intersystems.servers": {
+            "vitals-gateway": {
+                "webServer": {
+                    "scheme": "http",
+                    "host": "localhost",
+                    "port": 52774
+                },
+                "username": "_SYSTEM",
+                "password": "SYS"
+            }
+        }
+    },
+    "extensions": {
+        "recommendations": [
+            "intersystems-community.objectscript-pack",
+            "intersystems-community.testingmanager"
+        ]
+    }
+}

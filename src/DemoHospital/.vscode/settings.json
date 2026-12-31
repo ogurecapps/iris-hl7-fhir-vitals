@@ -1,0 +1,8 @@
+{
+    "intersystems.testingManager.client.relativeTestRoot": ".vscode",
+    "objectscript.conn": {
+        "server": "vitals-gateway",
+        "ns": "HOSPITAL",
+        "active": true
+    }
+}

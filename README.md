@@ -113,6 +113,21 @@ The tests need Bash, curl and Python 3. They start a separate container with its
 
 `tests/unit.sh` runs the `%UnitTest` classes, `tests/e2e.sh` sends files through both productions and checks the results. GitHub Actions runs both on every push.
 
+### Work in VS Code
+
+Start the container, prepare it for the Testing view and open the workspace:
+
+```bash
+./tests/vscode.sh
+code vitals.code-workspace
+```
+
+Install the recommended extensions when VS Code offers them. The connection to the container is already configured. The unit tests are in the Testing view: Local Tests, project.
+
+- The tests check the classes compiled in the container, so import and compile a class after changing it.
+- The script adds a web application and a test helper class to the container. Run it again after the container is recreated or the files in `samples` or `tests/support` are changed.
+- If you changed `WEB_PORT`, set the same port in `vitals.code-workspace`.
+
 ### Change the CSV structure
 
 The file structure is described in the `XData RecordMap` block of [Omron.cls](src/VitalsGateway/RecordMap/Omron.cls). The rest of that class and [Record.cls](src/VitalsGateway/RecordMap/Omron/Record.cls) are generated from it, and compiling the class does not regenerate them. To read files with different columns:

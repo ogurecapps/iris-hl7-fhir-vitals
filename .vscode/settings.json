@@ -1,0 +1,9 @@
+{
+    "editor.formatOnSave": true,
+    "intersystems.testingManager.client.relativeTestRoot": "tests/unit",
+    "objectscript.conn": {
+        "server": "vitals-gateway",
+        "ns": "GATEWAY",
+        "active": true
+    }
+}
