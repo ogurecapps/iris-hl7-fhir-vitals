@@ -1,5 +1,7 @@
 # IRIS HL7-FHIR Vitals Gateway
 
+[![CI](https://github.com/ogurecapps/iris-hl7-fhir-vitals/actions/workflows/ci.yml/badge.svg)](https://github.com/ogurecapps/iris-hl7-fhir-vitals/actions/workflows/ci.yml)
+
 A home blood pressure monitoring gateway built on InterSystems IRIS for Health Community.
 
 A patient measures blood pressure at home and exports a CSV file from the OMRON Connect app. The gateway stores the measurements in FHIR R4 and sends them to the hospital system over HL7 v2. Patients are registered by ADT messages coming from the same hospital system.
@@ -25,7 +27,7 @@ The first build takes a few minutes, mostly to download the base image.
 | What | Address |
 |---|---|
 | FHIR server metadata | http://localhost:52774/fhir/r4/metadata |
-| Management Portal, VS Code | http://localhost:52774/csp/sys/UtilHome.csp |
+| Management Portal | http://localhost:52774/csp/sys/UtilHome.csp |
 | SuperServer (JDBC, ODBC) | `localhost:1974` |
 
 Log in as `_SYSTEM` with the password `SYS`. Ports are published on `127.0.0.1` only. To change them, set `WEB_PORT` and `SUPERSERVER_PORT` in a `.env` file.
@@ -100,6 +102,16 @@ docker logs vitals-gateway | grep '^{'
 - If a service keeps failing with the same error, one alert is sent. The next one is sent after a recovery and a new failure.
 - Rejected CSV files raise an alert, rejected rows do not.
 - To write to a regular file, change `FilePath` and `FileName` of the `Ens.Alert` item in the production.
+
+### Run the tests
+
+The tests need Bash, curl and Python 3. They start a separate container with its own ports and data folder and remove it at the end:
+
+```bash
+./tests/run.sh
+```
+
+`tests/unit.sh` runs the `%UnitTest` classes, `tests/e2e.sh` sends files through both productions and checks the results. GitHub Actions runs both on every push.
 
 ### Change the CSV structure
 

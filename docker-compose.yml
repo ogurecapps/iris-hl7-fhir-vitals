@@ -3,16 +3,16 @@ name: iris-hl7-fhir-vitals
 services:
   data-init:
     build: .
-    image: iris-hl7-fhir-vitals
+    image: ${IMAGE_NAME:-iris-hl7-fhir-vitals}
     user: root
     entrypoint: ["install", "-d", "-m", "0777"]
     command: ["/data/adt", "/data/in", "/data/archive", "/data/rejected", "/data/oru"]
     volumes:
-      - ./data:/data
+      - ${DATA_DIR:-./data}:/data
 
   iris:
-    image: iris-hl7-fhir-vitals
-    container_name: vitals-gateway
+    image: ${IMAGE_NAME:-iris-hl7-fhir-vitals}
+    container_name: ${CONTAINER_NAME:-vitals-gateway}
     depends_on:
       data-init:
         condition: service_completed_successfully
@@ -23,7 +23,7 @@ services:
       - "127.0.0.1:${WEB_PORT:-52774}:52773"
       - "127.0.0.1:${SUPERSERVER_PORT:-1974}:1972"
     volumes:
-      - ./data:/data
+      - ${DATA_DIR:-./data}:/data
       - iris-durable:/durable
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:52773/fhir/r4/metadata"]

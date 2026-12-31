@@ -1,0 +1,22 @@
+name: CI
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Start the container
+        run: . tests/env.sh && docker compose up -d --build --wait
+      - name: Unit tests
+        run: ./tests/unit.sh
+      - name: End-to-end tests
+        run: ./tests/e2e.sh
+      - name: Show the container log
+        if: failure()
+        run: . tests/env.sh && docker logs "$CONTAINER_NAME"
