@@ -83,6 +83,24 @@ ls data/oru
 - If the hospital rejects a message, the error is shown in the Event Log and the next measurements are still sent. The message can be resent from the Management Portal.
 - If an acknowledgment is lost, the hospital may receive the same measurement twice. Both messages have the same measurement key in OBR-3.
 
+### Collect errors
+
+Every alert of the gateway is written to the standard output of the container as one JSON line, so Filebeat, Fluent Bit and similar collectors can read it. IRIS writes its own text log to the same output:
+
+```bash
+docker logs vitals-gateway | grep '^{'
+```
+
+```json
+{"@timestamp":"2026-12-31T07:42:30.529Z","log.level":"error","log.logger":"VitalsGateway.Process.Oru","service.name":"vitals-gateway","labels.session_id":37,"message":"Hospital rejected a measurement with code 'AE'"}
+```
+
+- Field names follow the Elastic Common Schema. `labels.session_id` is the session to open in the message trace.
+- Patient MRNs are masked. The measurement key can be found in the Event Log by the session.
+- If a service keeps failing with the same error, one alert is sent. The next one is sent after a recovery and a new failure.
+- Rejected CSV files raise an alert, rejected rows do not.
+- To write to a regular file, change `FilePath` and `FileName` of the `Ens.Alert` item in the production.
+
 ### Change the CSV structure
 
 The file structure is described in the `XData RecordMap` block of [Omron.cls](src/VitalsGateway/RecordMap/Omron.cls). The rest of that class and [Record.cls](src/VitalsGateway/RecordMap/Omron/Record.cls) are generated from it, and compiling the class does not regenerate them. To read files with different columns:

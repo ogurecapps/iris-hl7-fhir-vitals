@@ -16,7 +16,7 @@ Method OnRequest(pRequest As Ens.StringRequest, Output pResponse As %Library.Per
         Set message = ##class(VitalsGateway.Transform.Fhir2OruR01).Transform(bundle, key)
     } Catch ex {
         $$$LOGERROR($$$FormatText("Measurement %1 cannot be converted to ORU and is skipped: %2", key, ex.DisplayString()))
-        Return $$$OK
+        Return ..SendAlert(##class(Ens.AlertRequest).%New($LISTBUILD(..%ConfigName, "A measurement cannot be converted to ORU and is skipped: "_ex.DisplayString())))
     }
 
     Set sc = ..SendRequestSync(..OruOperation, message, .ack)
@@ -24,6 +24,7 @@ Method OnRequest(pRequest As Ens.StringRequest, Output pResponse As %Library.Per
     Set code = ack.GetValueAt("MSA:1")
     If $EXTRACT(code, 2)'="A" {
         $$$LOGERROR($$$FormatText("Hospital rejected measurement %1 with code '%2'", key, code))
+        Return ..SendAlert(##class(Ens.AlertRequest).%New($LISTBUILD(..%ConfigName, $$$FormatText("Hospital rejected a measurement with code '%1'", code))))
     }
     Return $$$OK
 }

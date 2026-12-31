@@ -36,6 +36,8 @@ Method OnProcessInput(pInput As %RegisteredObject, Output pOutput As %Registered
         Quit:($$$ISERR(tSC)&&..BreakOnError)
     }
 
+    // Without this reset, IRIS sends no alert when the same error happens again after a recovery
+    Set:$$$ISOK(tSC) ..%LastReportedError = ""
     Return tSC
 }
 

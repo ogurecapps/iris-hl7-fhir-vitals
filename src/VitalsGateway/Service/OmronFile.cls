@@ -26,6 +26,8 @@ Method OnProcessInput(pInput As %Stream.Object, Output pOutput As %RegisteredObj
 
     Set sc = ..FindPatient(..CurrentMrn, .patientId)
     Return:$$$ISERR(sc) sc
+    // Without this reset, IRIS sends no alert when the same error happens again after a recovery
+    Set ..%LastReportedError = ""
     Return:patientId="" ..RejectFile(pInput, "UNKNOWN_PATIENT")
 
     Set ..CurrentPatientId = patientId
@@ -66,7 +68,9 @@ Method RejectFile(file As %Stream.Object, reason As %String) As %Status
     Set rejection = ##class(VitalsGateway.Message.Rejection).%New(stream)
     Set rejection.OriginalFilename = ..CurrentFilename
     Set rejection.Reason = reason
-    Return ..SendRequestAsync(..RejectedOperation, rejection)
+    Set sc = ..SendRequestAsync(..RejectedOperation, rejection)
+    Set:$$$ISOK(sc) sc = ..SendAlert(##class(Ens.AlertRequest).%New($LISTBUILD(..%ConfigName, "A CSV file is rejected with reason "_reason)))
+    Return sc
 }
 
 }
