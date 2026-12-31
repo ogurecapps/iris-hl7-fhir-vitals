@@ -17,6 +17,8 @@ jobs:
         run: ./tests/unit.sh
       - name: End-to-end tests
         run: ./tests/e2e.sh
+      - name: FHIR validation
+        run: ./tests/fhir.sh
       - name: Show the container log
         if: failure()
         run: . tests/env.sh && docker logs "$CONTAINER_NAME"

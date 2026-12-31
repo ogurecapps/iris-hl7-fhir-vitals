@@ -175,7 +175,7 @@ The tests need Bash, curl and Python 3. They start a separate container with its
 ./tests/run.sh
 ```
 
-`tests/unit.sh` runs the `%UnitTest` classes, `tests/e2e.sh` sends files through both productions and checks the results. GitHub Actions runs both on every push.
+`tests/unit.sh` runs the `%UnitTest` classes, `tests/e2e.sh` sends files through both productions and checks the results, and `tests/fhir.sh` checks the resources stored by the FHIR server with the official [HL7 FHIR Validator](https://github.com/hapifhir/org.hl7.fhir.core), about 200 MB to download on the first run. GitHub Actions runs all three on every push.
 
 ### Work in VS Code
 
@@ -239,7 +239,7 @@ If you rename or remove a field that is validated, also update [Measurement.cls]
 | FHIR | R4 server and REST API, Patient and Observation, Blood Pressure and Heart Rate profiles, transaction Bundles, conditional create and update, search with `_include`, `_lastUpdated` and paging |
 | Transformations | HL7 v2 to SDA3 to FHIR with the built-in IRIS converters, CSV to FHIR and FHIR to HL7 v2 with own mappings |
 | Terminology | LOINC for observations, UCUM for units |
-| Testing | `%UnitTest`, end-to-end tests with simulated hospital outages, GitHub Actions |
+| Testing | `%UnitTest`, end-to-end tests with simulated hospital outages, HL7 FHIR Validator, GitHub Actions |
 | Operations | Docker Compose, automated installation with `%Installer`, JSON alerts in the Elastic Common Schema format |
 
 ## Sample data

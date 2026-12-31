@@ -17,3 +17,4 @@ rm -rf "$DATA_DIR" && mkdir -p "$DATA_DIR"
 docker compose up -d --build --wait
 tests/unit.sh
 tests/e2e.sh
+tests/fhir.sh
